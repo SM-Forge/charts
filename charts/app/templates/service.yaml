@@ -3,6 +3,7 @@ kind: ServiceAccount
 metadata:
   name: {{ include "app.name" . }}
   labels: {{- include "app.labels" . | nindent 4 }}
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }   # before the migration Job (wave 0)
 automountServiceAccountToken: false
 ---
 apiVersion: v1

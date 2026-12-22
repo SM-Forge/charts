@@ -27,7 +27,7 @@ database:
   enabled: false              # DATABASE_HOST/PORT/NAME/USER/PASSWORD + DATABASE_URL; password = DB_PASSWORD in /<service>
   name: ""                    # default <project>_<service> (dashes -> underscores); also the role name
 migrations:
-  enabled: false              # ArgoCD PreSync Job: migrations.command with the same image and env
+  enabled: false              # ArgoCD Sync-hook Job (wave 0, before the Deployment): migrations.command with the same image and env
   command: []
 ingress:
   enabled: true
