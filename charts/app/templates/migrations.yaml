@@ -5,7 +5,10 @@ metadata:
   name: {{ include "app.name" . }}-migrate
   labels: {{- include "app.labels" . | nindent 4 }}
   annotations:
-    argocd.argoproj.io/hook: PreSync
+    # Sync hook, wave 0: after the ServiceAccount and secret (wave -1), before the
+    # Deployment (wave 1). PreSync would run before they exist on a first deploy.
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "0"
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
   backoffLimit: 4               # retries ride out the DB/network start-up window

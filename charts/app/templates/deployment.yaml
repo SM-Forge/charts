@@ -4,9 +4,11 @@ kind: Deployment
 metadata:
   name: {{ include "app.name" . }}
   labels: {{- include "app.labels" . | nindent 4 }}
-  {{- if .Values.secrets.enabled }}
-  annotations: { secrets.infisical.com/auto-reload: "true" }   # restart on secret change
-  {{- end }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"           # after migrations (wave 0)
+    {{- if .Values.secrets.enabled }}
+    secrets.infisical.com/auto-reload: "true"   # restart on secret change
+    {{- end }}
 spec:
   replicas: {{ .Values.replicas }}
   revisionHistoryLimit: 3
