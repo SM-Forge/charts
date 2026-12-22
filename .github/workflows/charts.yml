@@ -1,0 +1,53 @@
+name: charts
+# PR / main: lint, render every ci/*.yaml, kubeconform. Tag app-vX.Y.Z: also push to oci://ghcr.io/<org>/charts.
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+    tags: ["app-v*"]
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with: { version: v4.3.3 }
+      - name: Install kubeconform (checksum-verified)
+        run: |
+          curl -sSLo k.tgz https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  k.tgz" | sha256sum -c -
+          tar xzf k.tgz kubeconform && sudo mv kubeconform /usr/local/bin/
+      - name: Lint, render, validate
+        working-directory: charts/app
+        run: |
+          set -euo pipefail
+          for f in ci/*.yaml; do
+            env=$(basename "$f" .yaml)
+            helm lint . -f "$f"
+            helm template "test-$env" . -n "demo-$env" -f "$f" | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.33.0
+          done
+          if helm template test-staging . -f ci/staging.yaml --set image.digest= >/dev/null 2>&1; then echo "::error::chart rendered without image.digest"; exit 1; fi
+  release:
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with: { version: v4.3.3 }
+      - name: Package and push
+        env:
+          TAG: ${{ github.ref_name }}
+          OWNER: ${{ github.repository_owner }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=${TAG#app-v}
+          CHART=$(yq .version charts/app/Chart.yaml)
+          [ "$VERSION" = "$CHART" ] || { echo "::error::tag $TAG but Chart.yaml version $CHART"; exit 1; }
+          helm package charts/app
+          echo "$GH_TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "app-$VERSION.tgz" "oci://ghcr.io/${OWNER,,}/charts"
+          echo "### pushed oci://ghcr.io/${OWNER,,}/charts/app:$VERSION" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,3 @@
+global: { env: prod, project: demo, infisicalProjectId: 00000000-0000-0000-0000-000000000000, baseDomain: example.test, ingressClassName: traefik, priorityClassName: prod }
+image: { repository: ghcr.io/sm-forge/hello, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+secrets: { enabled: false }

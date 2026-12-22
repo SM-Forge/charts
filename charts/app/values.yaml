@@ -1,0 +1,48 @@
+# Contract every <service>-cd repo fills in (values/common.yaml + values/<env>.yaml).
+global:                       # injected by ArgoCD from the cluster profile; never set in -cd repos
+  env: ""                     # staging | prod
+  project: ""
+  infisicalProjectId: ""      # from the service registration file (ADR 0016)
+  baseDomain: ""
+  stagingLabel: stg
+  ingressClassName: ""
+  storageClass: ""
+  clusterIssuer: letsencrypt
+  priorityClassName: ""
+  database: { host: "", port: 5432 }
+
+nameOverride: ""              # default: release name minus "-<env>"
+image:
+  repository: ""              # ghcr.io/<org>/<service>
+  digest: ""                  # sha256:… written by promote.yml; rendering fails without it
+  tag: ""                     # human-readable only
+replicas: 1
+containerPort: 8080
+command: []
+args: []
+env: {}                       # plain, non-secret variables
+secrets:
+  enabled: true               # Infisical /<service> (project global.project, env global.env) -> Secret <service>-env, envFrom
+database:
+  enabled: false              # DATABASE_HOST/PORT/NAME/USER/PASSWORD + DATABASE_URL; password = DB_PASSWORD in /<service>
+  name: ""                    # default <project>_<service> (dashes -> underscores); also the role name
+migrations:
+  enabled: false              # ArgoCD PreSync Job: migrations.command with the same image and env
+  command: []
+ingress:
+  enabled: true
+  host: ""                    # default <service>.<project>[.<stagingLabel>].<baseDomain>
+  path: /
+probes:
+  path: /health
+  initialDelaySeconds: 10
+resources:
+  requests: { cpu: 25m, memory: 128Mi }
+  limits: { memory: 256Mi }   # no CPU limit (avoids throttling on a small node)
+metrics:
+  enabled: false              # Alloy annotation autodiscovery (k8s.grafana.com/scrape)
+  path: /metrics
+podSecurityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+tmpDirs: [/tmp]               # emptyDir mounts for writable paths
+extraManifests: []

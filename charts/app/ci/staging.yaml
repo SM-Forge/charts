@@ -1,0 +1,7 @@
+global: { env: staging, project: demo, infisicalProjectId: 00000000-0000-0000-0000-000000000000, baseDomain: example.test, ingressClassName: traefik, priorityClassName: staging, database: { host: pg-staging-rw.db-staging.svc } }
+image: { repository: ghcr.io/sm-forge/hello, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", tag: v0.1.0 }
+replicas: 0
+database: { enabled: true }
+migrations: { enabled: true, command: [/app/migrate] }
+metrics: { enabled: true }
+env: { LOG_FORMAT: json }

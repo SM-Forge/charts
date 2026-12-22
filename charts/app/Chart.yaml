@@ -1,0 +1,5 @@
+apiVersion: v2
+name: app
+description: Shared chart for every SM-Forge service (runbook 10). Values contract in values.yaml.
+type: application
+version: 0.1.0
